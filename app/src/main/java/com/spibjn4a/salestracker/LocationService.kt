@@ -75,40 +75,19 @@ class LocationService : Service() {
         }
     }
 
-    private fun sendLocationToServer(location: Location) {
-        val username = prefs.getString("username", "") ?: ""
-        val serverUrl = prefs.getString("server_url", "") ?: ""
-        if (username.isEmpty() || serverUrl.isEmpty()) return
+private fun sendLocationToServer(location: Location) {
+    val username = prefs.getString("username", "") ?: ""
+    val serverUrl = prefs.getString("server_url", "") ?: ""
+    if (username.isEmpty() || serverUrl.isEmpty()) return
 
-        executor.execute {
-            try {
-                val url = URL(serverUrl)
-                val conn = url.openConnection() as HttpURLConnection
-                conn.requestMethod = "POST"
-                conn.doOutput = true
-                conn.setRequestProperty(
-                    "Content-Type", "application/x-www-form-urlencoded; charset=UTF-8"
-                )
-                conn.connectTimeout = 10000
-                conn.readTimeout = 10000
-
-                val params = listOf(
-                    "username" to username,
-                    "latitude" to location.latitude.toString(),
-                    "longitude" to location.longitude.toString(),
-                    "accuracy" to location.accuracy.toString()
-                ).joinToString("&") { (k, v) ->
-                    "${URLEncoder.encode(k, "UTF-8")}=${URLEncoder.encode(v, "UTF-8")}"
-                }
-
-                conn.outputStream.use { it.write(params.toByteArray()) }
-                conn.responseCode // trigger request
-                conn.disconnect()
-            } catch (e: Exception) {
-                // koneksi gagal, akan dicoba lagi di update berikutnya
-            }
+    executor.execute {
+        try {
+            ...
+        } catch (e: Exception) {
+            // koneksi gagal, akan dicoba lagi di update berikutnya
         }
     }
+}
 
     private fun buildNotification() =
         NotificationCompat.Builder(this, CHANNEL_ID)
