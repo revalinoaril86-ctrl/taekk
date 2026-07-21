@@ -96,21 +96,6 @@ class LocationService : Service() {
 
         executor.execute {
             try {
-                val url = URL(serverUrl)
-                val conn = url.openConnection() as HttpURLConnection
-                conn.requestMethod = "POST"
-                conn.doOutput = true
-                conn.instanceFollowRedirects = true
-                conn.setRequestProperty(
-                    "Content-Type", "application/x-www-form-urlencoded; charset=UTF-8"
-                )
-                conn.setRequestProperty(
-                    "User-Agent",
-                    "Mozilla/5.0 (Linux; Android 13; Mobile) SalesTrackerApp/1.0"
-                )
-                conn.connectTimeout = 10000
-                conn.readTimeout = 10000
-
                 val params = listOf(
                     "username" to username,
                     "latitude" to location.latitude.toString(),
@@ -120,11 +105,45 @@ class LocationService : Service() {
                     "${URLEncoder.encode(k, "UTF-8")}=${URLEncoder.encode(v, "UTF-8")}"
                 }
 
-                conn.outputStream.use { it.write(params.toByteArray()) }
-                val code = conn.responseCode
-                val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-                val response = stream?.bufferedReader()?.readText() ?: "(tidak ada body)"
-                conn.disconnect()
+                var currentUrl = serverUrl
+                var code: Int
+                var response: String
+                var redirectCount = 0
+
+                while (true) {
+                    val url = URL(currentUrl)
+                    val conn = url.openConnection() as HttpURLConnection
+                    conn.requestMethod = "POST"
+                    conn.doOutput = true
+                    conn.instanceFollowRedirects = false
+                    conn.setRequestProperty(
+                        "Content-Type", "application/x-www-form-urlencoded; charset=UTF-8"
+                    )
+                    conn.setRequestProperty(
+                        "User-Agent",
+                        "Mozilla/5.0 (Linux; Android 13; Mobile) SalesTrackerApp/1.0"
+                    )
+                    conn.connectTimeout = 10000
+                    conn.readTimeout = 10000
+
+                    conn.outputStream.use { it.write(params.toByteArray()) }
+                    code = conn.responseCode
+
+                    if ((code == 301 || code == 302 || code == 303) && redirectCount < 5) {
+                        val location = conn.getHeaderField("Location")
+                        conn.disconnect()
+                        if (location != null) {
+                            currentUrl = location
+                            redirectCount++
+                            continue
+                        }
+                    }
+
+                    val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+                    response = stream?.bufferedReader()?.readText() ?: "(tidak ada body)"
+                    conn.disconnect()
+                    break
+                }
 
                 handler.post {
                     Toast.makeText(
