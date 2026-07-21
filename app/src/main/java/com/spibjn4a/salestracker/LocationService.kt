@@ -100,8 +100,13 @@ class LocationService : Service() {
                 val conn = url.openConnection() as HttpURLConnection
                 conn.requestMethod = "POST"
                 conn.doOutput = true
+                conn.instanceFollowRedirects = true
                 conn.setRequestProperty(
                     "Content-Type", "application/x-www-form-urlencoded; charset=UTF-8"
+                )
+                conn.setRequestProperty(
+                    "User-Agent",
+                    "Mozilla/5.0 (Linux; Android 13; Mobile) SalesTrackerApp/1.0"
                 )
                 conn.connectTimeout = 10000
                 conn.readTimeout = 10000
@@ -117,13 +122,14 @@ class LocationService : Service() {
 
                 conn.outputStream.use { it.write(params.toByteArray()) }
                 val code = conn.responseCode
-                val response = conn.inputStream.bufferedReader().readText()
+                val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+                val response = stream?.bufferedReader()?.readText() ?: "(tidak ada body)"
                 conn.disconnect()
 
                 handler.post {
                     Toast.makeText(
                         applicationContext,
-                        "Kirim OK ($code): $response",
+                        "Response ($code): $response",
                         Toast.LENGTH_LONG
                     ).show()
                 }
