@@ -109,16 +109,13 @@ class LocationService : Service() {
                 var code: Int
                 var response: String
                 var redirectCount = 0
+                var method = "POST"
 
                 while (true) {
                     val url = URL(currentUrl)
                     val conn = url.openConnection() as HttpURLConnection
-                    conn.requestMethod = "POST"
-                    conn.doOutput = true
+                    conn.requestMethod = method
                     conn.instanceFollowRedirects = false
-                    conn.setRequestProperty(
-                        "Content-Type", "application/x-www-form-urlencoded; charset=UTF-8"
-                    )
                     conn.setRequestProperty(
                         "User-Agent",
                         "Mozilla/5.0 (Linux; Android 13; Mobile) SalesTrackerApp/1.0"
@@ -126,7 +123,14 @@ class LocationService : Service() {
                     conn.connectTimeout = 10000
                     conn.readTimeout = 10000
 
-                    conn.outputStream.use { it.write(params.toByteArray()) }
+                    if (method == "POST") {
+                        conn.doOutput = true
+                        conn.setRequestProperty(
+                            "Content-Type", "application/x-www-form-urlencoded; charset=UTF-8"
+                        )
+                        conn.outputStream.use { it.write(params.toByteArray()) }
+                    }
+
                     code = conn.responseCode
 
                     if ((code == 301 || code == 302 || code == 303) && redirectCount < 5) {
@@ -134,6 +138,7 @@ class LocationService : Service() {
                         conn.disconnect()
                         if (location != null) {
                             currentUrl = location
+                            method = "GET"
                             redirectCount++
                             continue
                         }
